@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Voice Bot</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; padding: 30px; }
+    #output { width: 90%; margin: 20px auto; padding: 10px; border: 1px solid #ccc; min-height: 150px; white-space: pre-wrap; }
+    button { padding: 15px 25px; font-size: 18px; margin-top: 20px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <h1>AI Voice Bot</h1>
+  <p>Click and speak your interview question.</p>
+  <button id="recordBtn">🎤 Start Recording</button>
+
+  <div id="output"></div>
+
+  <script>
+    // --- CONFIG ---
+    const GROQ_API_KEY = "YOUR_GROQ_API_KEY";  // Insert your free Groq API key here
+
+    // --- ELEMENTS ---
+    const recordBtn = document.getElementById("recordBtn");
+    const outputDiv = document.getElementById("output");
+
+    // --- SPEECH RECOGNITION ---
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = new SpeechRecognition();
+    recognition.lang = "en-US";
+    recognition.interimResults = false;
+
+    recognition.onresult = async (event) => {
+      const userText = event.results[0][0].transcript;
+      outputDiv.innerHTML = "You said: " + userText + "\n\nThinking...";
+
+      const aiResponse = await askAI(userText);
+      outputDiv.innerHTML = "You said: " + userText + "\n\nAI: " + aiResponse;
+
+      speak(aiResponse);
+    };
+
+    recognition.onerror = () => {
+      outputDiv.innerHTML = "Error capturing audio.";
+    };
+
+    // --- RECORD BUTTON ---
+    recordBtn.onclick = () => {
+      outputDiv.innerHTML = "Listening...";
+      recognition.start();
+    };
+
+    // --- SEND TO GROQ AI ---
+    async function askAI(text) {
+      const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + GROQ_API_KEY
+        },
+        body: JSON.stringify({
+          model: "llama3-8b-8192",
+          messages: [
+            { role: "system", content: "You are helping me answer interview questions in a calm, confident tone." },
+            { role: "user", content: text }
+          ]
+        })
+      });
+
+      const data = await response.json();
+      return data.choices[0].message.content;
+    }
+
+    // --- TEXT TO SPEECH ---
+    function speak(text) {
+      const msg = new SpeechSynthesisUtterance();
+      msg.text = text;
+      msg.rate = 1;
+      msg.pitch = 1;
+      msg.volume = 1;
+      window.speechSynthesis.speak(msg);
+    }
+  </script>
+
+</body>
+</html>
